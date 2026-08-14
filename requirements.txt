@@ -1,0 +1,6 @@
+fastapi==0.140.7
+uvicorn==0.51.0
+sqlalchemy==2.0.51
+python-multipart==0.0.32
+aiofiles==25.1.0
+（内容由AI生成，仅供参考）

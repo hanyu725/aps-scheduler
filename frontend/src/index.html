@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APS排产系统</title>
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3.4/dist/vue.global.prod.js"></script>
+  <script src="https://unpkg.com/vue-router@4.3/dist/vue-router.global.prod.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.min.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/locale/zh-cn.min.js"></script>
+  <script src="https://unpkg.com/axios@1.6/dist/axios.min.js"></script>
+  <script src="https://unpkg.com/echarts@5.5/dist/echarts.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; }
+    #app { height: 100vh; }
+    .el-aside { overflow-x: hidden; }
+    .warning-row { background-color: #fef0f0 !important; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <el-container style="height:100vh">
+      <el-aside width="200px" style="background:#304156">
+        <div style="padding:18px;color:#fff;font-size:16px;font-weight:bold;text-align:center;border-bottom:1px solid rgba(255,255,255,0.1)">
+          APS排产系统
+        </div>
+        <el-menu :default-active="currentRoute" background-color="#304156" text-color="#bfcbd9" 
+          active-text-color="#409EFF" router style="border-right:none">
+          <el-menu-item index="/"><span>仪表盘</span></el-menu-item>
+          <el-menu-item index="/equipment"><span>设备管理</span></el-menu-item>
+          <el-menu-item index="/processes"><span>工序管理</span></el-menu-item>
+          <el-menu-item index="/materials"><span>物料管理</span></el-menu-item>
+          <el-menu-item index="/orders"><span>订单管理</span></el-menu-item>
+          <el-menu-item index="/schedule"><span>排产计划</span></el-menu-item>
+          <el-menu-item index="/rules"><span>规则配置</span></el-menu-item>
+          <el-menu-item index="/gantt"><span>甘特图</span></el-menu-item>
+          <el-menu-item index="/audit-logs"><span>审计日志</span></el-menu-item>
+          <el-menu-item index="/error-logs"><span>错误日志</span></el-menu-item>
+        </el-menu>
+      </el-aside>
+      <el-container>
+        <el-header style="background:#fff;border-bottom:1px solid #e6e6e6;display:flex;align-items:center;padding:0 20px">
+          <h2 style="font-size:18px;color:#303133;font-weight:500">{{ pageTitle }}</h2>
+        </el-header>
+        <el-main style="background:#f0f2f5">
+          <router-view></router-view>
+        </el-main>
+      </el-container>
+    </el-container>
+  </div>
+
+  <script src="components/dashboard.js"></script>
+  <script src="components/equipment.js"></script>
+  <script src="components/process.js"></script>
+  <script src="components/material.js"></script>
+  <script src="components/order.js"></script>
+  <script src="components/schedule.js"></script>
+  <script src="components/rules.js"></script>
+  <script src="components/gantt.js"></script>
+  <script src="components/audit-logs.js"></script>
+  <script src="components/error-logs.js"></script>
+
+  <script>
+    const pageTitles = {
+      '/': '仪表盘', '/equipment': '设备管理', '/processes': '工序管理',
+      '/materials': '物料管理', '/orders': '订单管理', '/schedule': '排产计划',
+      '/rules': '规则配置', '/gantt': '甘特图',
+      '/audit-logs': '审计日志', '/error-logs': '错误日志'
+    };
+
+    const api = axios.create({ baseURL: '/api' });
+
+    const routes = [
+      { path: '/', component: Dashboard },
+      { path: '/equipment', component: Equipment },
+      { path: '/processes', component: Process },
+      { path: '/materials', component: Material },
+      { path: '/orders', component: OrderManagement },
+      { path: '/schedule', component: SchedulePlan },
+      { path: '/rules', component: RuleConfig },
+      { path: '/gantt', component: GanttChart },
+      { path: '/audit-logs', component: AuditLogs },
+      { path: '/error-logs', component: ErrorLogs }
+    ];
+
+    const router = VueRouter.createRouter({
+      history: VueRouter.createWebHashHistory(),
+      routes
+    });
+
+    const app = Vue.createApp({
+      computed: {
+        currentRoute() { return this.$route.path; },
+        pageTitle() { return pageTitles[this.$route.path] || 'APS排产系统'; }
+      }
+    });
+
+    app.use(router);
+    app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+
+    // 全局错误捕获
+    app.config.errorHandler = function(err, instance, info) {
+      var msg = (err && err.message) ? err.message : String(err);
+      var stack = (err && err.stack) ? err.stack.substring(0, 2000) : '';
+      fetch('/api/error-logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: 'frontend',
+          module: (instance && instance.$options && instance.$options.__file) || 'Vue',
+          error_type: (err && err.name) || 'Error',
+          error_message: msg,
+          stack_trace: stack
+        })
+      }).catch(function() {});
+      console.error('[APS Error]', msg, stack);
+    };
+
+    window.addEventListener('error', function(e) {
+      fetch('/api/error-logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: 'frontend',
+          module: 'window',
+          error_type: 'UnhandledError',
+          error_message: e.message || 'Unknown window error',
+          stack_trace: (e.error && e.error.stack) ? e.error.stack.substring(0, 2000) : ''
+        })
+      }).catch(function() {});
+    });
+
+    app.mount('#app');
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 运行时数据与日志
+data/
+*.log
+*.db
+*.sqlite3
+
+# 临时启动脚本
+start_*.bat
+
+# IDE
+.idea/
+.vscode/
